@@ -1,0 +1,217 @@
+% Gemini theme
+% https://github.com/anishathalye/gemini
+
+\documentclass[final]{beamer}
+
+% ====================
+% Packages
+% ====================
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[size=custom,width=84.1,height=118.9,scale=1.0]{beamerposter}
+\usetheme{gemini}
+\usecolortheme{gemini}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.14}
+\usepackage{anyfontsize}
+\usepackage{natbib}  % Citations for APA style
+
+% ====================
+% Lengths
+% ====================
+
+% A0 portrait, 2 columns: 3*0.03 + 2*0.455 = 1
+% If you have N columns, choose \sepwidth and \colwidth such that
+% (N+1)*\sepwidth + N*\colwidth = \paperwidth
+\newlength{\sepwidth}
+\newlength{\colwidth}
+\setlength{\sepwidth}{0.03\paperwidth}
+\setlength{\colwidth}{0.455\paperwidth}
+
+\newcommand{\separatorcolumn}{\begin{column}{\sepwidth}\end{column}}
+
+% ====================
+% Title
+% ====================
+
+\title{Deep generative models for personalised oncology with single-cell transcriptomics}
+
+\author{Alvaro del Cañizo, Javier Mascareña, Almudena Martín and Carlos Sampedro}
+
+\institute{Universidad Carlos III de Madrid}
+
+% ====================
+% Footer (optional)
+% ====================
+
+% \footercontent{
+%   Machine Learning for Healthcare --- Final Project \hfill
+%   Universidad Carlos III de Madrid \hfill
+%   December 2026}
+
+
+% ====================
+% Logo (optional)
+% ====================
+
+% use this to include logos on the left and/or right side of the header:
+% \logoright{\includegraphics[height=7cm]{logo1.pdf}}
+% \logoleft{\includegraphics[height=7cm]{logo2.pdf}}
+
+% ====================
+% Body
+% ====================
+
+\begin{document}
+
+\begin{frame}[t]
+\begin{columns}[t]
+\separatorcolumn
+
+% ====================
+% LEFT COLUMN
+% ====================
+\begin{column}{\colwidth}
+
+  \begin{block}{1. Introduction \& Problem}
+
+    The goal of this project is to assess how effectively deep generative latent spaces capture underlying
+    transcriptional profiles and cell-type heterogeneity across breast cancer single cells while controlling
+    for patient-level technical variation.
+
+    \begin{itemize}
+      \item \textbf{Clinical question:} breast cancer is treated according to its subtype (ER+, HER2+ or TNBC). We ask what a single-cell latent space tells us about the patient and their tumour.
+    \end{itemize}
+
+  \end{block}
+
+  \begin{block}{2. Data (EDA)}
+
+    Obtained from \citet{wu2021breast} breast cancer atlas: \textbf{100,064 cells} from \textbf{26 primary tumours} (11 ER+, 10 TNBC, 5 HER2+), raw counts, 9 major cell types.
+
+    \begin{figure}
+      \centering
+      \includegraphics[width=1.0\linewidth]{figures/celltype-EDA.png}
+      \caption{Cells per patient (coloured by subtype) and cell-type composition per patient.}
+    \end{figure}
+
+  \end{block}
+
+  \begin{block}{3. Protocol}
+
+    \begin{itemize}
+      \item \textbf{Split by patient:} 5 folds, stratified by subtype and split by patients.
+      \item \textbf{HVG selection on train only:} 2500 highly variable genes and \emph{ESR1 (ER)}, \emph{PGR (PR)} and \emph{ERBB2 (HER2)}.
+      \item \textbf{10 latent dimensions for all models:} in a PCA sweep of 5--50 dimensions, bio conservation plateaus from 10 on while patient mixing keeps falling.
+      \item \textbf{Evaluation on the test cells:}
+      \begin{itemize}
+        \item \emph{Biological conservation:} ARI, NMI and cell-type silhouette (ASW).
+        \item \emph{Patient mixing:} normalised entropy of patients among the 50 nearest neighbours.
+      \end{itemize}
+    \end{itemize}
+
+    \begin{figure}
+      \centering
+      \includegraphics[width=1.0\linewidth]{figures/hvg_choice.png}
+      \caption{Choice of the number of HVGs.}
+    \end{figure}
+  \end{block}
+
+  \begin{block}{4. Model Sequence}
+
+    PCA was used as a baseline model, the remaining were implemented with the scVI-tools library. \citep{gayoso2022scvitools}
+    \heading{PCA \citep{pearson1901pca}}
+    Linear projection  to 10 components of the log-normalised (log1p CP10k), scaled expression. Fitted on train cells; test patients are projected. \textit{Limitations:} Gaussian, linear, and blind to the patient.
+
+    \heading{scVI \citep{lopez2018scvi}}
+    VAE on the \textbf{raw counts} with a negative binomial likelihood. Library size and patient (as batch) are given to the decoder, so the 10-d latent does not have to store them. We compare scVI without batch and with batch = patient.
+
+    \begin{figure}
+      \centering
+      \includegraphics[width=0.8\linewidth]{figures/scvi_entropy_per_celltype.png}
+      \caption{Patient mixing per cell type (test patients, fold 0). With batch = patient, immune and stromal cells mix across patients, while Cancer Epithelial cells stay patient-specific, as expected for tumour clones.}
+    \end{figure}
+
+    \heading{LDVAE \citep{svensson2020ldvae}}
+    scVI with a linear decoder, made positive and sparse so each dimension is one readable gene program.
+
+    \heading{scANVI \citep{xu2021scanvi}}
+    scVI with one extra input: the cell type of the training cells, used as a guide while building the latent space (test cells are embedded without their labels). 
+  \end{block}
+
+\end{column}
+
+\separatorcolumn
+
+% ====================
+% RIGHT COLUMN
+% ====================
+\begin{column}{\colwidth}
+
+  \begin{block}{4. Model Sequence (cont.)}
+
+    \heading{MrVI \citep{boyeau2025mrvi}}
+    Provides two latent spaces for each cell. One for capturing the cell variation across the different cell states. The other latent incorporates the patient ID information.
+    \begin{figure}
+      \centering
+      \includegraphics[width=0.8\linewidth]{figures/mrvi_umap.png}
+      \caption{Latent spaces for $u_n$ and $z_n$}
+    \end{figure}
+
+  \end{block}
+
+  \begin{block}{5. Results}
+
+     \begin{itemize}
+      \item \textbf{MrVI} keeps cell types best on all three bio metrics (ARI 0.658, NMI 0.797, ASW 0.715).
+      \item \textbf{scANVI} comes second, so the cell-type labels help a little over scVI.
+      \item \textbf{scVI with batch = patient} gives the best patient mixing (entropy 0.286, also the highest iLISI and BRAS), with cell-type separation similar to scVI without batch.
+      \item \textbf{PCA} has the lowest ARI and ASW; for ARI the gap to the deep models is within the fold-to-fold spread.
+    \end{itemize}
+  
+    \begin{figure}
+      \centering
+      \includegraphics[width=0.8\linewidth]{figures/comparison_fold1.png}
+      \caption{Full scib-metrics benchmark on the test patients of one fold. Similar approach as in \citep{luecken2022benchmarking}}
+    \end{figure}
+
+  \end{block}
+
+  \begin{block}{6. Interpretability}
+
+    Without seeing the subtype, two LDVAE dimensions of the cancer cells identify it: $z_1$ proliferation (\emph{PLK1}, overexpressed in TNBC \citep{maire2013plk1}) is high in TNBC, and the $z_9$ ER/luminal (\emph{AGR3}, linked to ER$\alpha$ \citep{garczyk2015agr3}) is high in ER+.
+
+    \begin{figure}
+      \centering
+      \includegraphics[width=0.8\linewidth]{figures/ldvae_latent_subtype.png}
+      \caption{Mean latent value of each patient's Cancer Epithelial cells (fold 0 model, patients with $\geq$20 cancer cells, red = test patients).}
+    \end{figure}
+
+  \end{block}
+
+  \begin{block}{7. Limitations}
+
+    \begin{itemize}
+      \item \textbf{Computational} 
+      \item \textbf{Small number of patients} 
+      \item \textbf{Lack of biological domain knowlege (would have to discuss results with experts).}
+    \end{itemize}
+  \end{block}
+
+  \begin{block}{References}
+
+    \footnotesize{\bibliographystyle{apalike}\bibliography{poster}}
+
+  \end{block}
+
+\end{column}
+
+\separatorcolumn
+\end{columns}
+\end{frame}
+
+\end{document}
