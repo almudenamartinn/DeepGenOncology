@@ -48,10 +48,10 @@
 % Footer (optional)
 % ====================
 
-% \footercontent{
-%   Machine Learning for Healthcare --- Final Project \hfill
-%   Universidad Carlos III de Madrid \hfill
-%   December 2026}
+\footercontent{
+  Machine Learning for Healthcare --- Final Project \hfill
+  Code: \href{https://github.com/alvarodca/DeepGenOncology}{\texttt{github.com/alvarodca/DeepGenOncology}} \hfill
+  Universidad Carlos III de Madrid, December 2026}
 
 
 % ====================
@@ -132,7 +132,7 @@
 
     \begin{figure}
       \centering
-      \includegraphics[width=0.8\linewidth]{figures/scvi_entropy_per_celltype.png}
+      \includegraphics[width=0.64\linewidth]{figures/scvi_entropy_per_celltype.png}
       \caption{Patient mixing per cell type (test patients, fold 0). With batch = patient, immune and stromal cells mix across patients, while Cancer Epithelial cells stay patient-specific, as expected for tumour clones.}
     \end{figure}
 
@@ -158,7 +158,7 @@
     Provides two latent spaces for each cell. One for capturing the cell variation across the different cell states. The other latent incorporates the patient ID information.
     \begin{figure}
       \centering
-      \includegraphics[width=0.55\linewidth]{figures/mrvi_umap.png}
+      \includegraphics[width=0.48\linewidth]{figures/mrvi_umap.png}
       \caption{UMAP of $u_n$ (top) and $z_n$ (bottom) on the training patients of fold 0, coloured by cell type (left) and patient (right). $z_n$ is only defined for patients seen in training.}
     \end{figure}
 
@@ -201,7 +201,7 @@
 
     \begin{figure}
       \centering
-      \includegraphics[width=0.6\linewidth]{figures/ldvae_latent_subtype.png}
+      \includegraphics[width=0.52\linewidth]{figures/ldvae_latent_subtype.png}
       \caption{Mean latent value of each patient's Cancer Epithelial cells (fold 0 model, patients with $\geq$20 cancer cells, red = test patients).}
     \end{figure}
 
